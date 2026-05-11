@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCC Developer Dashboard — Nabil & Harraz</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.0/jspdf.plugin.autotable.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0a1628 0%, #0f1f3a 50%, #0a1628 100%);
+    color: #fff; min-height: 100vh; padding: 32px 20px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #6D28D9, #06b6d4);
+    border-radius: 16px; padding: 28px 32px; margin-bottom: 24px;
+    box-shadow: 0 8px 32px rgba(6, 182, 212, 0.2);
+  }
+  .header h1 {
+    font-size: 26px; font-weight: 800; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header .badge {
+    background: rgba(255,255,255,0.18); padding: 4px 12px;
+    border-radius: 20px; font-size: 11px; letter-spacing: 1px;
+  }
+  .header .sub { font-size: 14px; opacity: 0.85; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 20px;
+    background: rgba(255,255,255,0.04); padding: 4px;
+    border-radius: 10px; overflow-x: auto;
+  }
+  .tab {
+    flex: 1; min-width: max-content; padding: 12px 18px;
+    border-radius: 8px; cursor: pointer; transition: all 0.2s;
+    color: #94a3b8; font-weight: 600; font-size: 14px;
+    text-align: center; user-select: none;
+  }
+  .tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
+  .tab.active {
+    background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+    color: #fff; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fade 0.3s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* SECTIONS */
+  .section {
+    padding: 24px; background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px; margin-bottom: 24px;
+  }
+  .section h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; color: #fff; }
+  .section .sub { color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+
+  /* BANNER */
+  .banner {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(139, 92, 246, 0.15));
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    border-radius: 12px; padding: 16px 20px; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .banner .icon { font-size: 24px; }
+  .banner .txt { font-size: 13px; color: #a5f3fc; line-height: 1.5; }
+  .banner .txt strong { color: #fff; }
+
+  /* FORM */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.full { grid-template-columns: 1fr; }
+  .form-field { display: flex; flex-direction: column; gap: 6px; }
+  .form-field label {
+    font-size: 12px; color: #94a3b8; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .form-field label .req { color: #06b6d4; }
+  .form-field input, .form-field select, .form-field textarea {
+    padding: 10px 14px; background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+    color: #fff; font-size: 15px; font-family: inherit; transition: all 0.2s;
+  }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+    outline: none; border-color: #06b6d4;
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+  }
+  .form-field textarea { resize: vertical; min-height: 70px; }
+  .form-field select { cursor: pointer; }
+  .form-field select option { background: #0f1f3a; color: #fff; }
+
+  .section-title {
+    font-size: 13px; color: #67e8f9; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px;
+    margin: 24px 0 12px 0; padding-bottom: 8px;
+    border-bottom: 1px solid rgba(6, 182, 212, 0.3);
+  }
+
+  /* BUTTONS */
+  .submit-btn {
+    width: 100%; padding: 18px;
+    background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+    border: none; border-radius: 12px; color: white;
+    font-size: 17px; font-weight: 700; letter-spacing: 0.5px;
+    cursor: pointer; transition: all 0.2s; margin-top: 24px;
+    font-family: inherit; box-shadow: 0 4px 20px rgba(6, 182, 212, 0.3);
+  }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(6, 182, 212, 0.5); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ALERTS */
+  .alert {
+    padding: 16px 20px; border-radius: 10px; margin: 16px 0;
+    font-size: 14px; line-height: 1.5; display: none;
+  }
+  .alert.show { display: block; animation: slideIn 0.3s ease; }
+  .alert.success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+  .alert.error { background: rgba(220, 38, 38, 0.15); border: 1px solid rgba(220, 38, 38, 0.4); color: #fca5a5; }
+  .alert.info { background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(6, 182, 212, 0.4); color: #a5f3fc; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* CALCULATOR */
+  .calc-input {
+    padding: 24px; background: rgba(6, 182, 212, 0.06);
+    border: 2px solid rgba(6, 182, 212, 0.25);
+    border-radius: 14px; margin-bottom: 20px;
+  }
+  .calc-input label {
+    display: block; font-size: 13px; color: #94a3b8;
+    font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 12px;
+  }
+  .calc-input .input-row {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .rm-prefix { font-size: 24px; color: #67e8f9; font-weight: 800; }
+  .calc-input input {
+    flex: 1; padding: 16px 18px; background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.15); border-radius: 10px;
+    color: #fff; font-size: 28px; font-weight: 700;
+    font-family: inherit; transition: all 0.2s;
+  }
+  .calc-input input:focus {
+    outline: none; border-color: #06b6d4;
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+  }
+  .calc-input .help { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+
+  /* RESULT CARDS */
+  .result-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin: 16px 0;
+  }
+  .result-card {
+    padding: 24px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(139, 92, 246, 0.08));
+    border: 1px solid rgba(6, 182, 212, 0.2);
+  }
+  .result-card .who { font-size: 13px; color: #67e8f9; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .result-card .role { font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
+  .result-card .amount { font-size: 38px; font-weight: 800; background: linear-gradient(135deg, #06b6d4, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .result-card .formula { font-size: 12px; color: #94a3b8; margin-top: 8px; font-family: 'SF Mono', Monaco, monospace; }
+
+  .summary-card {
+    padding: 24px; border-radius: 14px;
+    background: linear-gradient(135deg, #6D28D9, #06b6d4);
+    text-align: center; margin: 16px 0;
+  }
+  .summary-card .lbl { font-size: 12px; opacity: 0.85; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .summary-card .total { font-size: 48px; font-weight: 800; line-height: 1; }
+  .summary-card .meta { font-size: 13px; opacity: 0.85; margin-top: 6px; }
+
+  /* SCENARIOS */
+  .scenarios { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 20px; }
+  .scenario {
+    padding: 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    cursor: pointer; transition: all 0.2s; text-align: center;
+  }
+  .scenario:hover {
+    border-color: rgba(6, 182, 212, 0.6); transform: translateY(-2px);
+    background: rgba(6, 182, 212, 0.06);
+  }
+  .scenario .name { font-size: 10px; color: #94a3b8; letter-spacing: 1px; margin-bottom: 4px; font-weight: 700; }
+  .scenario .sales { font-size: 18px; font-weight: 700; color: #fff; }
+  .scenario .pay { font-size: 12px; color: #67e8f9; margin-top: 4px; font-weight: 600; }
+
+  /* BREAKDOWN TABLE */
+  .breakdown-tbl {
+    width: 100%; border-collapse: collapse; margin-top: 12px;
+    font-size: 13px; background: rgba(0,0,0,0.2);
+    border-radius: 8px; overflow: hidden;
+  }
+  .breakdown-tbl th, .breakdown-tbl td {
+    padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    text-align: left;
+  }
+  .breakdown-tbl th {
+    background: rgba(6, 182, 212, 0.15); color: #a5f3fc;
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .breakdown-tbl td.num { text-align: right; font-weight: 700; font-family: 'SF Mono', Monaco, monospace; }
+  .breakdown-tbl tr:last-child td { border-bottom: none; }
+  .breakdown-tbl tr.total { background: rgba(6, 182, 212, 0.08); }
+  .breakdown-tbl tr.total td { font-weight: 700; color: #67e8f9; }
+
+  /* HISTORY */
+  .history-item {
+    padding: 14px 16px; background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
+    margin-bottom: 10px; display: grid;
+    grid-template-columns: 100px 110px 1fr auto; gap: 12px;
+    align-items: center; font-size: 13px;
+  }
+  .history-item .date { color: #67e8f9; font-weight: 600; }
+  .history-item .staff { color: #94a3b8; font-weight: 600; }
+  .history-item .stats { color: #fff; font-size: 12px; }
+  .history-item .status {
+    font-size: 11px; padding: 4px 10px; border-radius: 12px; font-weight: 600;
+  }
+  .status.success { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+  .status.local { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+
+  /* RESPONSIVE */
+  @media (max-width: 720px) {
+    .form-row, .form-row.three, .result-grid { grid-template-columns: 1fr; }
+    .scenarios { grid-template-columns: repeat(2, 1fr); }
+    .history-item { grid-template-columns: 1fr; }
+    .header h1 { font-size: 20px; flex-wrap: wrap; }
+    .summary-card .total { font-size: 36px; }
+    .calc-input input { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>🛠️ MCC Developer Dashboard <span class="badge">DEV TEAM</span></h1>
+    <div class="sub">Daily Activity Submission &amp; Monthly Commission Calculator · Nabil &amp; Harraz · EBH IT Solutions Sdn Bhd</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('submit', this)">📝 Submit Daily Activity</div>
+    <div class="tab" onclick="showTab('calc', this)">💰 Commission Calculator</div>
+    <div class="tab" onclick="showTab('history', this)">📚 My Submissions</div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       PANEL 1 — SUBMIT DAILY ACTIVITY
+       ════════════════════════════════════════ -->
+  <div class="panel active" id="submit">
+    <div class="banner">
+      <div class="icon">📝</div>
+      <div class="txt">
+        <strong>End of day reporting for Developers/PMs.</strong> Log your work for today — project handovers, dev tasks, client meetings, tickets resolved. Click <strong>Submit Daily Report</strong> to email PDF to CEO automatically.
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>👤 Staff &amp; Date</h3>
+      <p class="sub">Identifies the report owner. Date defaults to today.</p>
+      <div class="form-row three">
+        <div class="form-field">
+          <label>Staff Name <span class="req">*</span></label>
+          <select id="f_staff">
+            <option value="">— Select —</option>
+            <option value="Nabil">Mr Nabil (Senior PM/Dev)</option>
+            <option value="Harraz">En Harraz (PM/Dev)</option>
+            <option value="Other">Other (type below)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Staff Name (if Other)</label>
+          <input type="text" id="f_staff_other" placeholder="Type name here">
+        </div>
+        <div class="form-field">
+          <label>Report Date <span class="req">*</span></label>
+          <input type="date" id="f_date">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>🚀 Project &amp; Client Onboarding</h3>
+      <p class="sub">New clients deployed, kickoffs held, ongoing project status.</p>
+
+      <div class="section-title">Onboarding Activity</div>
+      <div class="form-row three">
+        <div class="form-field">
+          <label>New Client Onboardings Started</label>
+          <input type="number" id="f_onboard_start" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Client Kickoffs Held</label>
+          <input type="number" id="f_kickoffs" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Clients Deployed to Live (Go-Live)</label>
+          <input type="number" id="f_golive" min="0" value="0">
+        </div>
+      </div>
+
+      <div class="section-title">Active Projects</div>
+      <div class="form-row three">
+        <div class="form-field">
+          <label>Active Projects Managed Today</label>
+          <input type="number" id="f_active_proj" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Projects In Customisation Phase</label>
+          <input type="number" id="f_customising" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Projects In Testing / UAT</label>
+          <input type="number" id="f_testing" min="0" value="0">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-field">
+          <label>Project Status Updates / Notes</label>
+          <textarea id="f_proj_notes" placeholder="e.g. KKD setup 80% complete — pending source list. MOF UAT scheduled tomorrow..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>💻 Development Work</h3>
+      <p class="sub">Code, tickets, features, bugs handled today.</p>
+
+      <div class="form-row three">
+        <div class="form-field">
+          <label>Hours Worked Today</label>
+          <input type="number" id="f_hours" min="0" max="24" step="0.5" value="0">
+        </div>
+        <div class="form-field">
+          <label>Tickets Resolved</label>
+          <input type="number" id="f_tickets_resolved" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Tickets Outstanding (assigned to you)</label>
+          <input type="number" id="f_tickets_open" min="0" value="0">
+        </div>
+      </div>
+      <div class="form-row three">
+        <div class="form-field">
+          <label>Bugs Fixed</label>
+          <input type="number" id="f_bugs" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Features / Modules Deployed</label>
+          <input type="number" id="f_features" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Code Commits / PRs</label>
+          <input type="number" id="f_commits" min="0" value="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>👥 Client Interaction</h3>
+      <p class="sub">Client touchpoints handled by you today.</p>
+
+      <div class="form-row three">
+        <div class="form-field">
+          <label>Client Meetings / Calls</label>
+          <input type="number" id="f_client_meetings" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Client Queries Handled</label>
+          <input type="number" id="f_queries" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Queries Within SLA (3–6h)</label>
+          <input type="number" id="f_queries_sla" min="0" value="0">
+        </div>
+      </div>
+      <div class="form-row three">
+        <div class="form-field">
+          <label>Crisis / Escalations Handled</label>
+          <input type="number" id="f_crisis" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Escalations to CTO (Mr KA)</label>
+          <input type="number" id="f_escalate_cto" min="0" value="0">
+        </div>
+        <div class="form-field">
+          <label>Liaisons with Sales (Zarith/Ashikin)</label>
+          <input type="number" id="f_sales_liaison" min="0" value="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>📝 Notes</h3>
+      <p class="sub">Highlights, blockers, plan for tomorrow.</p>
+      <div class="form-row full">
+        <div class="form-field">
+          <label>Today's Highlights / Wins</label>
+          <textarea id="f_highlights" placeholder="e.g. Successfully went live with KKD; fixed critical sentiment bug..."></textarea>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-field">
+          <label>Challenges / Blockers</label>
+          <textarea id="f_challenges" placeholder="e.g. Awaiting clarification on MOF keyword list; sentiment API throttling..."></textarea>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-field">
+          <label>Plan for Tomorrow</label>
+          <textarea id="f_tomorrow" placeholder="e.g. Complete MOF UAT, deploy v1.2 of dashboard, kickoff Token client X..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="alert_box" class="alert"></div>
+    <button class="submit-btn" id="submitBtn" onclick="submitDailyReport()">📤 Submit Daily Report</button>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       PANEL 2 — COMMISSION CALCULATOR
+       ════════════════════════════════════════ -->
+  <div class="panel" id="calc">
+    <div class="banner">
+      <div class="icon">💰</div>
+      <div class="txt">
+        <strong>Monthly Developer Commission.</strong> Nabil &amp; Harraz each receive <strong>5% of total collected MCC sales for the month</strong>. Combined dev pool = 10% of monthly collections. Enter total monthly collected sales to calculate.
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>💵 Total Collected Sales This Month</h3>
+      <p class="sub">Enter the total amount collected (Setup + Monthly + Token reports across all active clients) for this calendar month.</p>
+
+      <div class="calc-input">
+        <label>Total Collected Sales (RM)</label>
+        <div class="input-row">
+          <span class="rm-prefix">RM</span>
+          <input type="number" id="monthly_sales" value="0" min="0" step="100" oninput="calcComm()">
+        </div>
+        <div class="help">Includes: setup fees collected, monthly maintenance fees collected, and Token report revenue (RM 3,500 × tokens consumed). Net of any refunds.</div>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-card">
+          <div class="who">Mr Nabil</div>
+          <div class="role">Senior PM / Developer</div>
+          <div class="amount" id="nabil_amt">RM 0</div>
+          <div class="formula">5% × Total Monthly Sales</div>
+        </div>
+        <div class="result-card">
+          <div class="who">En Harraz</div>
+          <div class="role">PM / Developer</div>
+          <div class="amount" id="harraz_amt">RM 0</div>
+          <div class="formula">5% × Total Monthly Sales</div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="lbl">Total Developer Commission Pool</div>
+        <div class="total" id="total_dev">RM 0</div>
+        <div class="meta">10% of monthly collected sales (combined Nabil + Harraz)</div>
+      </div>
+
+      <div class="section-title">📊 Annualised Projection</div>
+      <table class="breakdown-tbl">
+        <thead>
+          <tr><th>Period</th><th>Per Person</th><th>Total Pool</th><th>Sales Required</th></tr>
+        </thead>
+        <tbody id="annual_breakdown">
+          <tr><td>This Month</td><td class="num">RM 0</td><td class="num">RM 0</td><td class="num">RM 0</td></tr>
+          <tr><td>Quarterly (×3)</td><td class="num">RM 0</td><td class="num">RM 0</td><td class="num">RM 0</td></tr>
+          <tr><td>Annually (×12)</td><td class="num">RM 0</td><td class="num">RM 0</td><td class="num">RM 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <h3>📈 Quick Scenarios</h3>
+      <p class="sub">Tap any scenario to load it into the calculator above.</p>
+      <div class="scenarios">
+        <div class="scenario" onclick="loadScenario(30000)">
+          <div class="name">SLOW MONTH</div>
+          <div class="sales">RM 30k</div>
+          <div class="pay">RM 1,500 each</div>
+        </div>
+        <div class="scenario" onclick="loadScenario(80000)">
+          <div class="name">RAMP UP</div>
+          <div class="sales">RM 80k</div>
+          <div class="pay">RM 4,000 each</div>
+        </div>
+        <div class="scenario" onclick="loadScenario(150000)">
+          <div class="name">STEADY</div>
+          <div class="sales">RM 150k</div>
+          <div class="pay">RM 7,500 each</div>
+        </div>
+        <div class="scenario" onclick="loadScenario(300000)">
+          <div class="name">STRETCH</div>
+          <div class="sales">RM 300k</div>
+          <div class="pay">RM 15,000 each</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>📋 What Counts as "Collected Sales"</h3>
+      <p class="sub">Reference — sources of revenue this commission is calculated on.</p>
+      <table class="breakdown-tbl">
+        <thead><tr><th>Revenue Source</th><th>Counts?</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Setup fees received from new clients</td><td class="num" style="color:#6ee7b7">✓</td><td>One-off, full amount</td></tr>
+          <tr><td>Monthly maintenance fees received</td><td class="num" style="color:#6ee7b7">✓</td><td>Insight RM 6,600 · Pro RM 22,000 · Elite RM 27,500+</td></tr>
+          <tr><td>Token reports invoiced &amp; paid</td><td class="num" style="color:#6ee7b7">✓</td><td>RM 3,500 per report consumed</td></tr>
+          <tr><td>Refunds / clawbacks</td><td class="num" style="color:#fca5a5">✗</td><td>Deducted from total before calculation</td></tr>
+          <tr><td>Invoiced but unpaid</td><td class="num" style="color:#fca5a5">✗</td><td>Cash basis — must be collected by Finance first</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin-top: 16px; padding: 12px; background: rgba(245, 158, 11, 0.08); border-left: 3px solid #f59e0b; border-radius: 6px;">
+        💡 <strong>Verification:</strong> Final commission amount each month is confirmed by Finance (Mr Aiman / Pn Kila) and paid together with monthly salary.
+      </p>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       PANEL 3 — MY SUBMISSIONS HISTORY
+       ════════════════════════════════════════ -->
+  <div class="panel" id="history">
+    <div class="banner">
+      <div class="icon">📚</div>
+      <div class="txt">
+        <strong>Last 50 daily reports submitted from this browser.</strong> Always also delivered to CEO email. Click to view details. Use "Clear History" button to remove local records (does not affect emails already sent).
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>📚 My Submissions</h3>
+      <p class="sub">All submissions saved locally in this browser. To see submissions from other browsers, check the CEO email inbox.</p>
+      <div id="history_list">
+        <p style="color: #94a3b8; font-size: 13px; padding: 12px;">No submissions yet.</p>
+      </div>
+      <button class="submit-btn" style="background: linear-gradient(135deg, #dc2626, #991b1b); margin-top: 16px;" onclick="clearHistory()">🗑️ Clear Local History</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ══════════════════════════════════════════
+  // CONFIG
+  // ══════════════════════════════════════════
+  const CEO_EMAIL = 'shahrul@ebhgroup.com.my';
+  const STORAGE_KEY = 'mcc_dev_daily_reports';
+
+  // ══════════════════════════════════════════
+  // TAB SWITCHING
+  // ══════════════════════════════════════════
+  function showTab(id, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(id).classList.add('active');
+  }
+
+  // ══════════════════════════════════════════
+  // COMMISSION CALCULATOR
+  // ══════════════════════════════════════════
+  function fmt(n) { return 'RM ' + Math.round(n).toLocaleString('en-MY'); }
+
+  function calcComm() {
+    const sales = parseFloat(document.getElementById('monthly_sales').value) || 0;
+    const each = sales * 0.05;
+    const pool = sales * 0.10;
+
+    document.getElementById('nabil_amt').textContent = fmt(each);
+    document.getElementById('harraz_amt').textContent = fmt(each);
+    document.getElementById('total_dev').textContent = fmt(pool);
+
+    // Annual breakdown
+    const tbody = document.getElementById('annual_breakdown');
+    tbody.innerHTML = `
+      <tr><td>This Month</td><td class="num">${fmt(each)}</td><td class="num">${fmt(pool)}</td><td class="num">${fmt(sales)}</td></tr>
+      <tr><td>Quarterly (×3)</td><td class="num">${fmt(each*3)}</td><td class="num">${fmt(pool*3)}</td><td class="num">${fmt(sales*3)}</td></tr>
+      <tr class="total"><td>Annually (×12)</td><td class="num">${fmt(each*12)}</td><td class="num">${fmt(pool*12)}</td><td class="num">${fmt(sales*12)}</td></tr>
+    `;
+  }
+
+  function loadScenario(val) {
+    document.getElementById('monthly_sales').value = val;
+    calcComm();
+  }
+
+  // ══════════════════════════════════════════
+  // DAILY ACTIVITY SUBMISSION
+  // ══════════════════════════════════════════
+  document.getElementById('f_date').valueAsDate = new Date();
+
+  function getStaffName() {
+    const sel = document.getElementById('f_staff').value;
+    const other = document.getElementById('f_staff_other').value.trim();
+    return sel === 'Other' ? other : sel;
+  }
+  function getF(id) { return document.getElementById(id).value; }
+  function getN(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+  function showAlert(type, msg) {
+    const box = document.getElementById('alert_box');
+    box.className = 'alert show ' + type;
+    box.innerHTML = msg;
+    if (type !== 'error') setTimeout(() => box.classList.remove('show'), 10000);
+  }
+
+  function collectFormData() {
+    const staff = getStaffName();
+    const date = getF('f_date');
+    if (!staff || !date) return null;
+    return {
+      staff, date,
+      timestamp: new Date().toISOString(),
+      // Onboarding & Project
+      onboard_start: getN('f_onboard_start'),
+      kickoffs: getN('f_kickoffs'),
+      golive: getN('f_golive'),
+      active_proj: getN('f_active_proj'),
+      customising: getN('f_customising'),
+      testing: getN('f_testing'),
+      proj_notes: getF('f_proj_notes'),
+      // Development
+      hours: getN('f_hours'),
+      tickets_resolved: getN('f_tickets_resolved'),
+      tickets_open: getN('f_tickets_open'),
+      bugs: getN('f_bugs'),
+      features: getN('f_features'),
+      commits: getN('f_commits'),
+      // Client
+      client_meetings: getN('f_client_meetings'),
+      queries: getN('f_queries'),
+      queries_sla: getN('f_queries_sla'),
+      crisis: getN('f_crisis'),
+      escalate_cto: getN('f_escalate_cto'),
+      sales_liaison: getN('f_sales_liaison'),
+      // Notes
+      highlights: getF('f_highlights'),
+      challenges: getF('f_challenges'),
+      tomorrow: getF('f_tomorrow')
+    };
+  }
+
+  function generatePDF(d) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const PURPLE = [109, 40, 217];
+    const CYAN = [6, 182, 212];
+    const GRAY = [107, 114, 128];
+    const NAVY = [10, 22, 40];
+    const PINK = [236, 72, 153];
+
+    // Header bar (gradient simulation with cyan + purple)
+    doc.setFillColor(...PURPLE);
+    doc.rect(0, 0, 105, 28, 'F');
+    doc.setFillColor(...CYAN);
+    doc.rect(105, 0, 105, 28, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text('MCC Developer Daily Report', 14, 13);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Media Command Centre · EBH IT Solutions Sdn Bhd', 14, 20);
+    doc.setFontSize(26);
+    doc.setFont('helvetica', 'bold');
+    doc.text('MCC', 178, 18);
+
+    // Meta
+    let y = 40;
+    doc.setTextColor(...NAVY);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Staff Name:', 14, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(d.staff, 50, y);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Date:', 120, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(d.date, 140, y);
+
+    y += 6;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Submitted at:', 14, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(new Date(d.timestamp).toLocaleString('en-MY'), 50, y);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Role:', 120, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Developer / Project Manager', 140, y);
+
+    // Section 1: Project & Onboarding
+    y += 10;
+    doc.setFillColor(...CYAN);
+    doc.rect(14, y - 5, 182, 8, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('1. PROJECT & CLIENT ONBOARDING', 16, y);
+
+    doc.autoTable({
+      startY: y + 5,
+      head: [['Activity', 'Today']],
+      body: [
+        ['New Client Onboardings Started', d.onboard_start],
+        ['Client Kickoffs Held', d.kickoffs],
+        ['Clients Deployed to Live (Go-Live)', d.golive],
+        ['Active Projects Managed', d.active_proj],
+        ['Projects in Customisation', d.customising],
+        ['Projects in Testing / UAT', d.testing]
+      ],
+      headStyles: { fillColor: CYAN, textColor: [255,255,255], fontStyle: 'bold', fontSize: 10 },
+      bodyStyles: { fontSize: 10, textColor: NAVY },
+      alternateRowStyles: { fillColor: [240, 253, 250] },
+      margin: { left: 14, right: 14 },
+      columnStyles: { 0: { cellWidth: 130 }, 1: { halign: 'center', cellWidth: 52, fontStyle: 'bold' } }
+    });
+
+    if (d.proj_notes && d.proj_notes.trim()) {
+      y = doc.lastAutoTable.finalY + 4;
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...PINK);
+      doc.text('PROJECT STATUS NOTES:', 14, y);
+      y += 5;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(...NAVY);
+      const lines = doc.splitTextToSize(d.proj_notes, 180);
+      lines.forEach(line => {
+        if (y > 280) { doc.addPage(); y = 20; }
+        doc.text(line, 14, y);
+        y += 5;
+      });
+    }
+
+    // Section 2: Development Work
+    y = doc.lastAutoTable.finalY + 8;
+    if (y > 240) { doc.addPage(); y = 20; }
+    doc.setFillColor(...CYAN);
+    doc.rect(14, y - 5, 182, 8, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('2. DEVELOPMENT WORK', 16, y);
+
+    doc.autoTable({
+      startY: y + 5,
+      head: [['Activity', 'Today']],
+      body: [
+        ['Hours Worked', d.hours],
+        ['Tickets Resolved', d.tickets_resolved],
+        ['Tickets Outstanding', d.tickets_open],
+        ['Bugs Fixed', d.bugs],
+        ['Features / Modules Deployed', d.features],
+        ['Code Commits / PRs', d.commits]
+      ],
+      headStyles: { fillColor: CYAN, textColor: [255,255,255], fontStyle: 'bold', fontSize: 10 },
+      bodyStyles: { fontSize: 10, textColor: NAVY },
+      alternateRowStyles: { fillColor: [240, 253, 250] },
+      margin: { left: 14, right: 14 },
+      columnStyles: { 0: { cellWidth: 130 }, 1: { halign: 'center', cellWidth: 52, fontStyle: 'bold' } }
+    });
+
+    // Section 3: Client Interaction
+    y = doc.lastAutoTable.finalY + 8;
+    if (y > 240) { doc.addPage(); y = 20; }
+    doc.setFillColor(...CYAN);
+    doc.rect(14, y - 5, 182, 8, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('3. CLIENT INTERACTION', 16, y);
+
+    const slaPct = d.queries > 0 ? Math.round(d.queries_sla / d.queries * 100) : 0;
+    doc.autoTable({
+      startY: y + 5,
+      head: [['Activity', 'Today']],
+      body: [
+        ['Client Meetings / Calls', d.client_meetings],
+        ['Client Queries Handled', d.queries],
+        ['Queries Within SLA (3-6h)', d.queries_sla + (d.queries > 0 ? ' (' + slaPct + '%)' : '')],
+        ['Crisis / Escalations Handled', d.crisis],
+        ['Escalations to CTO (Mr KA)', d.escalate_cto],
+        ['Sales Team Liaisons', d.sales_liaison]
+      ],
+      headStyles: { fillColor: CYAN, textColor: [255,255,255], fontStyle: 'bold', fontSize: 10 },
+      bodyStyles: { fontSize: 10, textColor: NAVY },
+      alternateRowStyles: { fillColor: [240, 253, 250] },
+      margin: { left: 14, right: 14 },
+      columnStyles: { 0: { cellWidth: 130 }, 1: { halign: 'center', cellWidth: 52, fontStyle: 'bold' } }
+    });
+
+    // Section 4: Notes
+    y = doc.lastAutoTable.finalY + 8;
+    if (y > 230) { doc.addPage(); y = 20; }
+    doc.setFillColor(...CYAN);
+    doc.rect(14, y - 5, 182, 8, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('4. NOTES', 16, y);
+
+    y += 10;
+    doc.setTextColor(...NAVY);
+    const notes = [
+      ['HIGHLIGHTS / WINS', d.highlights || '(none)'],
+      ['CHALLENGES / BLOCKERS', d.challenges || '(none)'],
+      ['PLAN FOR TOMORROW', d.tomorrow || '(none)']
+    ];
+    notes.forEach(([lbl, txt]) => {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...PINK);
+      doc.text(lbl, 14, y);
+      y += 5;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(...NAVY);
+      const lines = doc.splitTextToSize(txt, 180);
+      lines.forEach(line => {
+        if (y > 280) { doc.addPage(); y = 20; }
+        doc.text(line, 14, y);
+        y += 5;
+      });
+      y += 4;
+    });
+
+    // Footer
+    const total = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= total; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(...GRAY);
+      doc.text('MCC Dev Daily Report · ' + d.staff + ' · ' + d.date, 14, 290);
+      doc.text('Page ' + i + ' of ' + total, 196, 290, { align: 'right' });
+    }
+
+    return doc;
+  }
+
+  async function submitDailyReport() {
+    const data = collectFormData();
+    if (!data || !data.staff) {
+      showAlert('error', '⚠️ Please fill in your name and date before submitting.');
+      return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Submitting...';
+
+    try {
+      // Generate PDF
+      const pdfDoc = generatePDF(data);
+      const pdfBlob = pdfDoc.output('blob');
+      const fileName = `MCC_Dev_Daily_${data.staff.replace(/\s+/g,'_')}_${data.date}.pdf`;
+
+      // Download PDF
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      // Email via FormSubmit
+      let emailSent = false;
+      try {
+        const formData = new FormData();
+        formData.append('_subject', `🛠️ MCC Dev Daily — ${data.staff} — ${data.date}`);
+        formData.append('_template', 'table');
+        formData.append('_captcha', 'false');
+        formData.append('Staff', data.staff);
+        formData.append('Date', data.date);
+        formData.append('Submitted At', new Date(data.timestamp).toLocaleString('en-MY'));
+        formData.append('Onboardings Started', data.onboard_start);
+        formData.append('Kickoffs Held', data.kickoffs);
+        formData.append('Go-Lives Today', data.golive);
+        formData.append('Active Projects', data.active_proj);
+        formData.append('In Customisation', data.customising);
+        formData.append('In Testing/UAT', data.testing);
+        formData.append('Project Notes', data.proj_notes || '(none)');
+        formData.append('Hours Worked', data.hours);
+        formData.append('Tickets Resolved', data.tickets_resolved);
+        formData.append('Tickets Open', data.tickets_open);
+        formData.append('Bugs Fixed', data.bugs);
+        formData.append('Features Deployed', data.features);
+        formData.append('Code Commits/PRs', data.commits);
+        formData.append('Client Meetings', data.client_meetings);
+        formData.append('Client Queries', data.queries);
+        formData.append('Queries within SLA', data.queries_sla);
+        formData.append('Crisis Handled', data.crisis);
+        formData.append('Escalations to CTO', data.escalate_cto);
+        formData.append('Sales Liaisons', data.sales_liaison);
+        formData.append('Highlights', data.highlights || '(none)');
+        formData.append('Challenges', data.challenges || '(none)');
+        formData.append('Plan Tomorrow', data.tomorrow || '(none)');
+        formData.append('attachment', pdfBlob, fileName);
+
+        const resp = await fetch('https://formsubmit.co/ajax/' + CEO_EMAIL, {
+          method: 'POST', body: formData
+        });
+        if (resp.ok) emailSent = true;
+      } catch (err) {
+        console.error('Email send failed:', err);
+      }
+
+      saveToHistory(data, emailSent);
+      renderHistory();
+
+      if (emailSent) {
+        showAlert('success',
+          `✅ <strong>Report submitted successfully!</strong><br>
+          📥 PDF downloaded: <code>${fileName}</code><br>
+          📧 Email with PDF sent to <strong>${CEO_EMAIL}</strong><br>
+          <small style="opacity:0.8">First-time setup: CEO must click confirmation link in first FormSubmit email before subsequent reports auto-deliver.</small>`);
+      } else {
+        showAlert('info',
+          `📥 <strong>PDF downloaded</strong>: <code>${fileName}</code><br>
+          ⚠️ Email sending failed (offline / blocked). Please email the downloaded PDF manually to <strong>${CEO_EMAIL}</strong>.`);
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('error', '❌ Submission failed: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📤 Submit Daily Report';
+    }
+  }
+
+  // ══════════════════════════════════════════
+  // HISTORY (localStorage)
+  // ══════════════════════════════════════════
+  function saveToHistory(data, emailSent) {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    list.unshift({ ...data, emailSent });
+    if (list.length > 50) list.length = 50;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  function renderHistory() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const c = document.getElementById('history_list');
+    if (list.length === 0) {
+      c.innerHTML = '<p style="color: #94a3b8; font-size: 13px; padding: 12px;">No submissions yet.</p>';
+      return;
+    }
+    c.innerHTML = list.map(r =>
+      `<div class="history-item">
+        <div class="date">${r.date}</div>
+        <div class="staff">${r.staff}</div>
+        <div class="stats">⏱️ ${r.hours}h · 🎫 ${r.tickets_resolved} resolved · 🚀 ${r.golive} go-live · 👥 ${r.client_meetings} meetings · 🐛 ${r.bugs} bugs fixed</div>
+        <div class="status ${r.emailSent ? 'success' : 'local'}">${r.emailSent ? 'EMAIL SENT' : 'LOCAL ONLY'}</div>
+      </div>`
+    ).join('');
+  }
+
+  function clearHistory() {
+    if (confirm('Are you sure you want to clear all local submission history? This will NOT affect emails already sent to the CEO.')) {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    }
+  }
+
+  // ══════════════════════════════════════════
+  // INIT
+  // ══════════════════════════════════════════
+  calcComm();
+  renderHistory();
+</script>
+</body>
+</html>
